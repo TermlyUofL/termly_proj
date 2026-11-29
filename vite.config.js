@@ -1,4 +1,4 @@
-import adapter from '@sveltejs/adapter-static';
+import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vite';
 
@@ -11,15 +11,20 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 
-			// Static SPA build served by nginx (see Dockerfile); nginx proxies /api to the backend.
-			adapter: adapter({ fallback: '200.html' }),
+			// Node server (see Dockerfile). It sends the CSP below as a header and
+			// proxies /api to the backend in production (src/hooks.server.js).
+			adapter: adapter(),
 
-			// Content Security Policy
+			// Content Security Policy, sent as a header with a fresh nonce per request.
+			// Prerendered pages would fall back to a <meta> tag, so avoid `prerender = true`.
 			csp: {
 				mode: 'auto',
 				directives: {
 					'default-src': ['self'],
-					'script-src': ['self', 'https://static.cloudflareinsights.com'],
+					// SvelteKit adds the nonce of its inline bootstrap script. 'strict-dynamic'
+					// makes modern browsers trust only that nonce (and what it imports), and ignore
+					// 'self'/'unsafe-inline', which remain as fallbacks for old browsers.
+					'script-src': ['self', 'strict-dynamic', 'unsafe-inline'],
 					'style-src': ['self', 'unsafe-inline'],
 					'img-src': ['self', 'data:'],
 					'connect-src': ['self', 'https://cloudflareinsights.com'],

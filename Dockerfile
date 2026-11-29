@@ -3,12 +3,19 @@ WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci
 COPY . .
-RUN npm run build
+RUN npm run build && npm prune --omit=dev
 
-FROM docker.io/library/nginx:1.27-alpine
-# The nginx image runs envsubst on /etc/nginx/templates/*.template at startup.
-COPY nginx.conf.template /etc/nginx/templates/default.conf.template
-RUN rm -rf /usr/share/nginx/html/*
-COPY --from=build /app/build /usr/share/nginx/html
+FROM docker.io/library/node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/build ./build
+COPY --from=build /app/node_modules ./node_modules
+COPY package.json ./
+# The SvelteKit server proxies /api/* here (src/hooks.server.js).
 ENV BACKEND_URL=http://backend:5000
-EXPOSE 80
+# Behind Cloudflare/a reverse proxy the server sees plain HTTP; set ORIGIN to the public URL
+# (e.g. https://termly.darklynx.org) so SvelteKit builds correct URLs and CSRF checks pass.
+ENV PORT=3000
+EXPOSE 3000
+USER node
+CMD ["node", "build"]
