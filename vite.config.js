@@ -23,8 +23,8 @@ export default defineConfig({
 					'default-src': ['self'],
 					// SvelteKit adds the nonce of its inline bootstrap script. 'strict-dynamic'
 					// makes modern browsers trust only that nonce (and what it imports), and ignore
-					// 'self'/'unsafe-inline', which remain as fallbacks for old browsers.
-					'script-src': ['self', 'strict-dynamic', 'unsafe-inline'],
+					// 'self'/'unsafe-inline'/https:, which remain as fallbacks for old browsers.
+					'script-src': ['self', 'strict-dynamic', 'unsafe-inline', 'https:'],
 					'style-src': ['self', 'unsafe-inline'],
 					'img-src': ['self', 'data:'],
 					'connect-src': ['self', 'https://cloudflareinsights.com'],
@@ -32,6 +32,10 @@ export default defineConfig({
 					'base-uri': ['self'],
 					'form-action': ['self'],
 					'frame-ancestors': ['none'],
+					// Trusted Types: raw-HTML/script DOM writes must go through an approved policy.
+					// 'svelte-trusted-html' is the one Svelte's runtime creates for its templates.
+					'require-trusted-types-for': ['script'],
+					'trusted-types': ['svelte-trusted-html'],
 					'upgrade-insecure-requests': true
 				}
 			}

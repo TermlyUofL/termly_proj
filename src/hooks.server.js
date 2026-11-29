@@ -1,9 +1,13 @@
 import { env } from '$env/dynamic/private';
 
-// Trusted Types in report-only mode: violations are logged in the browser console without
-// breaking anything. 'svelte-trusted-html' is the policy Svelte's runtime creates for its
-// templates. Once production runs clean, move this into the enforced CSP in vite.config.js.
-const TRUSTED_TYPES = "require-trusted-types-for 'script'; trusted-types svelte-trusted-html";
+// Security headers for HTML pages (the CSP itself comes from kit.csp in vite.config.js).
+const SECURITY_HEADERS = {
+	// Pop-ups/openers from other sites get no handle on this window (window.opener is null).
+	'Cross-Origin-Opener-Policy': 'same-origin',
+	'Referrer-Policy': 'strict-origin-when-cross-origin',
+	'X-Content-Type-Options': 'nosniff',
+	'X-Frame-Options': 'DENY'
+};
 
 // Request headers that describe the hop to this server, not the request itself.
 const HOP_HEADERS = ['host', 'connection', 'keep-alive', 'transfer-encoding', 'upgrade'];
@@ -53,7 +57,7 @@ export async function handle({ event, resolve }) {
 
 	const response = await resolve(event);
 	if (response.headers.get('content-type')?.startsWith('text/html')) {
-		response.headers.set('Content-Security-Policy-Report-Only', TRUSTED_TYPES);
+		for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
 		response.headers.set('Cache-Control', 'no-cache');
 	}
 	return response;
